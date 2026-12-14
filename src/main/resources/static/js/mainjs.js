@@ -25,10 +25,25 @@ $(document).ready(function () {
         });
     }
 
-    // Hàm đăng xuất
+    // Hàm đăng xuất (revoke token trong DB trước khi xóa localStorage)
     $('#Logout').click(function () {
-        localStorage.clear();
-        window.location.href = "/login";
+        var token = localStorage.token;
+        if (token) {
+            $.ajax({
+                type: "POST",
+                url: "/auth/logout",
+                headers: {
+                    "Authorization": "Bearer " + token
+                },
+                complete: function () {
+                    localStorage.clear();
+                    window.location.href = "/login";
+                }
+            });
+        } else {
+            localStorage.clear();
+            window.location.href = "/login";
+        }
     });
 
     // Hàm Login
@@ -47,6 +62,9 @@ $(document).ready(function () {
             data: basicInfo,
             success: function (data) {
                 localStorage.token = data.token;
+                if (data.refreshToken) {
+                    localStorage.refreshToken = data.refreshToken;
+                }
                 window.location.href = "/user/profile";
             },
             error: function () {
